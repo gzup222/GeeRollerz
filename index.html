@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090e18">
+<title>My Casino | Virtual Play</title>
+<style>
+:root{--bg:#090e18;--panel:#141e2c;--panel2:#1b293a;--line:#2b3b50;--green:#45d6a2;--muted:#9aabc0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#111a28;border-bottom:1px solid var(--line);padding:14px max(16px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-weight:950;font-size:21px;letter-spacing:-1px}.logo span{color:var(--green)}
+.wallet{background:#203246;border:1px solid #3a526a;padding:9px 13px;border-radius:10px;color:#70e8b9;font-weight:850}
+nav{display:flex;gap:8px;overflow:auto;padding:12px max(16px,calc((100% - 1080px)/2));background:#101725}
+button{font:inherit;cursor:pointer}nav button,.secondary{background:#243449;color:#e5edf7;border:1px solid #3a4c63;border-radius:9px;padding:9px 13px;font-weight:750;white-space:nowrap}
+nav button.active,.primary{background:var(--green);color:#071710;border:0}
+main{max-width:1080px;margin:auto;padding:20px 16px;min-height:72vh}
+.hero{border:1px solid #315b58;border-radius:16px;padding:25px;background:linear-gradient(115deg,#17443b,#172d46 65%,#34234a);margin-bottom:20px}
+h1{font-size:clamp(26px,5vw,40px);margin:0 0 8px;letter-spacing:-1.5px}.muted{color:var(--muted)}.tiny{font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}
+.game,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px}
+.game{text-align:left;color:white;min-height:135px}.game:hover{border-color:var(--green);transform:translateY(-1px)}
+.game .emoji{font-size:34px}.game strong{display:block;font-size:17px;margin:7px 0 3px}
+.primary{width:100%;padding:12px 16px;border-radius:9px;font-weight:900}.primary:disabled{opacity:.5;cursor:not-allowed}
+.field{width:100%;background:#0b1421;color:white;border:1px solid #40536b;border-radius:9px;padding:12px;margin:7px 0 14px}
+.reels{display:flex;justify-content:center;gap:10px;margin:22px 0}.reel{background:#e9eff7;color:#172334;border-radius:12px;width:28%;height:82px;display:grid;place-items:center;font-size:40px}
+.result{text-align:center;min-height:30px;padding:10px;color:#76e7b8;font-weight:800}
+.roulette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.roulette button{padding:15px 5px;border:0;border-radius:8px;color:white;font-weight:900}.red{background:#b93446}.black{background:#29384c}.green{background:#16885d}
+.multiplier{text-align:center;font-size:48px;font-weight:950;color:var(--green);padding:22px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.history{padding:9px 0;border-top:1px solid var(--line);font-size:13px;color:#d1dbea}
+footer{text-align:center;padding:20px;color:#8192a7;border-top:1px solid #26364b;font-size:12px}
+a{color:#72e5b7} .notice{background:#172a2c;border:1px solid #315b58;padding:12px;border-radius:10px;margin-top:16px}
+@media(max-width:480px){main{padding:15px 12px}.hero{padding:19px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game{padding:13px}}
+</style>
+</head>
+<body>
+<header><div class="logo">🎰 MY <span>CASINO</span></div><div class="wallet">🪙 <span id="balance">10,000</span> credits</div></header>
+<nav id="nav"><button class="active" data-page="home">Home</button><button data-page="slots">🎰 Slots</button><button data-page="crash">🚀 Crash</button><button data-page="roulette">🎡 Roulette</button><button data-page="account">👤 Account</button></nav>
+<main id="app"></main>
+<footer>MY CASINO • VIRTUAL PLAY DEMO • Credits have no cash value. No deposits or withdrawals.</footer>
+<script>
+(()=>{
+const KEY='my-casino-demo-v1';
+let state={balance:10000,history:[],bonusClaimed:false};
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isFinite(saved.balance)&&Array.isArray(saved.history))state={...state,...saved}}catch{}
+let page='home',crashTimer=null,crashActive=false,crashValue=1,crashBet=0,crashPoint=1;
+const app=document.querySelector('#app'),balanceEl=document.querySelector('#balance');
+const fmt=n=>Math.floor(n).toLocaleString('en-NZ');
+function save(){localStorage.setItem(KEY,JSON.stringify(state));balanceEl.textContent=fmt(state.balance)}
+function log(s){state.history.unshift(s);state.history=state.history.slice(0,10);save()}
+function nav(p){page=p;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)nav(b.dataset.page)});
+function history(){return `<section class="panel" style="margin-top:14px"><b>Recent activity</b>${state.history.length?state.history.map(x=>`<div class="history">${x}</div>`).join(''):'<p class="muted tiny">No games played yet.</p>'}</section>`}
+function bet(id){const el=document.getElementById(id),v=Number(el?.value);return Number.isInteger(v)&&v>=10&&v<=1000&&v<=state.balance?v:0}
+function render(){
+save();let s='';
+if(page==='home')s=`<section class="hero"><div class="tiny muted">WELCOME TO YOUR CASINO</div><h1>PLAY. SPIN. WIN.</h1><div class="muted">Your virtual casino experience starts here.</div></section><h2>Popular games</h2><div class="grid"><button class="game" data-page="slots"><div class="emoji">🎰</div><strong>Lucky Slots</strong><span class="muted tiny">Spin the reels</span></button><button class="game" data-page="crash"><div class="emoji">🚀</div><strong>Crash</strong><span class="muted tiny">Cash out before the crash</span></button><button class="game" data-page="roulette"><div class="emoji">🎡</div><strong>Roulette</strong><span class="muted tiny">Pick a colour</span></button><button class="game" data-page="account"><div class="emoji">💰</div><strong>Wallet</strong><span class="muted tiny">Your demo credits</span></button></div><div class="notice">🎁 Welcome bonus: 10,000 virtual credits. No real-money value.</div>`;
+if(page==='slots')s=`<section class="panel"><div class="tiny muted">MY CASINO ORIGINAL</div><h2>🎰 Lucky Slots</h2><p class="muted tiny">Three matching symbols pay 5×; two matching pay 1.5×.</p><div class="reels"><div class="reel" id="r1">🍒</div><div class="reel" id="r2">⭐</div><div class="reel" id="r3">💎</div></div><label class="tiny muted">BET (10–1,000 CREDITS)</label><input class="field" id="slotbet" type="number" min="10" max="1000" value="100"><button class="primary" id="spin">SPIN REELS</button><div class="result" id="slotresult">Good luck!</div></section>${history()}`;
+if(page==='crash')s=`<section class="panel"><div class="tiny muted">MY CASINO ORIGINAL</div><h2>🚀 Crash</h2><div class="multiplier" id="crashnum">1.00×</div><div class="result" id="crashresult">Place a bet and cash out before the crash.</div><label class="tiny muted">BET (10–1,000 CREDITS)</label><input class="field" id="crashbet" type="number" min="10" max="1000" value="100"><button class="primary" id="crashstart">START ROUND</button><button class="secondary" id="cashout" style="width:100%;margin-top:9px" disabled>CASH OUT</button><p class="muted tiny">Simulated game. The crash point is randomly generated.</p></section>${history()}`;
+if(page==='roulette')s=`<section class="panel"><div class="tiny muted">MY CASINO ORIGINAL</div><h2>🎡 Roulette</h2><p class="muted tiny">Red or black pays 2×. Green pays 14×.</p><label class="tiny muted">BET (10–1,000 CREDITS)</label><input class="field" id="roubet" type="number" min="10" max="1000" value="100"><div class="roulette"><button class="red" data-pick="red">RED</button><button class="black" data-pick="black">BLACK</button><button class="green" data-pick="green">GREEN</button></div><div class="result" id="rouresult">Choose a colour.</div><div class="multiplier" id="ball">🎡</div></section>${history()}`;
+if(page==='account')s=`<section class="panel"><div class="tiny muted">YOUR DEMO WALLET</div><h2 style="font-size:30px;color:var(--green)">🪙 ${fmt(state.balance)}</h2><p class="muted tiny">Virtual credits only. No cash value, deposits or withdrawals.</p><button class="primary" id="bonus" ${state.bonusClaimed?'disabled':''}>${state.bonusClaimed?'BONUS ALREADY CLAIMED':'CLAIM 1,000 DEMO CREDITS'}</button><p class="result" id="bonusmsg"></p></section>${history()}<section class="panel" style="margin-top:14px"><button class="secondary" id="reset">RESET DEMO ACCOUNT</button><p class="muted tiny">Resets this browser's demo balance and history.</p></section>`;
+app.innerHTML=s;wire();
+}
+function wire(){
+document.querySelector('#spin')?.addEventListener('click',()=>{const v=bet('slotbet'),out=document.querySelector('#slotresult');if(!v){out.textContent='Enter a valid bet within your balance.';return}state.balance-=v;const symbols=['🍒','⭐','💎','🍋','🔔','7️⃣'],a=Array.from({length:3},()=>symbols[Math.floor(Math.random()*symbols.length)]);['r1','r2','r3'].forEach((id,i)=>document.getElementById(id).textContent=a[i]);const m=a.every(x=>x===a[0])?5:new Set(a).size===2?1.5:0,w=Math.floor(v*m);state.balance+=w;out.textContent=w?'🎉 Won '+fmt(w)+' credits!':'No win this time.';log('Slots • Bet '+fmt(v)+' • '+(w?'Won '+fmt(w):'Lost '+fmt(v)));save()});
+document.querySelector('#crashstart')?.addEventListener('click',()=>{if(crashActive)return;const v=bet('crashbet');if(!v){document.querySelector('#crashresult').textContent='Enter a valid bet within your balance.';return}state.balance-=v;crashBet=v;crashValue=1;crashPoint=1+Math.random()*4.5;crashActive=true;document.querySelector('#cashout').disabled=false;document.querySelector('#crashstart').disabled=true;document.querySelector('#crashresult').textContent='Round running — cash out!';save();crashTimer=setInterval(()=>{crashValue+=.025+crashValue*.012;document.querySelector('#crashnum').textContent=crashValue.toFixed(2)+'×';if(crashValue>=crashPoint){clearInterval(crashTimer);crashActive=false;document.querySelector('#cashout').disabled=true;document.querySelector('#crashstart').disabled=false;document.querySelector('#crashresult').textContent='💥 Crashed at '+crashPoint.toFixed(2)+'×';log('Crash • Bet '+fmt(crashBet)+' • Lost')}},100)});
+document.querySelector('#cashout')?.addEventListener('click',()=>{if(!crashActive)return;clearInterval(crashTimer);crashActive=false;const w=Math.floor(crashBet*crashValue);state.balance+=w;document.querySelector('#cashout').disabled=true;document.querySelector('#crashstart').disabled=false;document.querySelector('#crashresult').textContent='Cashed out at '+crashValue.toFixed(2)+'× • Won '+fmt(w);log('Crash • '+crashValue.toFixed(2)+'× • Won '+fmt(w));save()});
+document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{const v=bet('roubet'),out=document.querySelector('#rouresult');if(!v){out.textContent='Enter a valid bet within your balance.';return}state.balance-=v;const n=Math.floor(Math.random()*37),c=n===0?'green':n%2?'red':'black',w=c===b.dataset.pick?Math.floor(v*(c==='green'?14:2)):0;state.balance+=w;document.querySelector('#ball').textContent=n+' • '+c.toUpperCase();out.textContent=w?'🎉 Won '+fmt(w)+' credits!':'No win this time.';log('Roulette • '+b.dataset.pick+' • '+(w?'Won '+fmt(w):'Lost '+fmt(v)));save()}));
+document.querySelector('#bonus')?.addEventListener('click',()=>{if(state.bonusClaimed)return;state.balance+=1000;state.bonusClaimed=true;document.querySelector('#bonusmsg').textContent='1,000 demo credits added.';render()});
+document.querySelector('#reset')?.addEventListener('click',()=>{if(!confirm('Reset your demo account to 10,000 credits?'))return;clearInterval(crashTimer);state={balance:10000,history:[],bonusClaimed:false};render()});
+}
+render();
+})();
+</script>
+</body></html>
